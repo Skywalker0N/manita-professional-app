@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>MANITA — учёт оборудования</title>
+<style>
+:root{--bg:#101010;--panel:#1b1b1b;--line:#343434;--gold:#c7a45a;--muted:#aaa;--white:#f5f2eb;--green:#4caf7a;--red:#d66b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;letter-spacing:3px;color:var(--gold);font-size:22px}.sub{color:var(--muted);font-size:12px;letter-spacing:1px}
+main{max-width:1000px;margin:auto;padding:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat small{color:var(--muted);display:block}.stat strong{font-size:25px;display:block;margin-top:5px}
+nav{display:flex;gap:8px;overflow:auto;margin:14px 0}
+button,.tab{border:1px solid var(--line);background:#242424;color:var(--white);border-radius:10px;padding:11px 14px;font-weight:600;cursor:pointer}
+button.primary{background:var(--gold);color:#17130a;border-color:var(--gold)}button.danger{border-color:#754444;color:#ffaaaa}
+.tab.active{background:var(--gold);color:#17130a;border-color:var(--gold)}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:11px}
+label{color:#c8c2b5;font-size:13px}input,select{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#111;color:var(--white);font:inherit}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--gold);font-weight:700}
+.tablewrap{overflow:auto}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;background:#243b30;color:#9be0b8}.pill.stock{background:#353535;color:#ddd}
+.hidden{display:none!important}.notice{padding:10px 12px;border:1px solid #6c5932;background:#2c2416;color:#e8d39e;border-radius:10px;margin:10px 0;font-size:13px}
+#productCard{line-height:1.8}.empty{padding:24px;text-align:center;color:var(--muted)}
+footer{color:#777;text-align:center;font-size:12px;padding:25px}
+@media(max-width:650px){.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:10px}.stat strong{font-size:20px}.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}table{min-width:650px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">MANITA</div><div class="sub">УЧЁТ ОБОРУДОВАНИЯ И ПРОДАЖ</div></div><div class="muted" id="today"></div></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>Всего аппаратов</small><strong id="total">100</strong></div>
+ <div class="stat"><small>На складе</small><strong id="stock">100</strong></div>
+ <div class="stat"><small>Продано</small><strong id="sold">0</strong></div>
+</section>
+<nav>
+ <button class="tab active" data-tab="sales">Продажа</button>
+ <button class="tab" data-tab="journal">Журнал продаж</button>
+ <button class="tab" data-tab="stocktab">Склад и QR</button>
+ <button class="tab" data-tab="backup">Данные</button>
+</nav>
+
+<section id="sales" class="panel">
+ <h2>Оформить продажу</h2>
+ <div class="notice">Продажа фиксируется по серийному номеру. Один аппарат нельзя продать повторно. Дата, имя и телефон сохраняются в журнале.</div>
+ <div class="grid">
+  <div class="field"><label for="serial">Серийный номер</label><select id="serial"></select></div>
+  <div class="field"><label for="date">Дата продажи</label><input id="date" type="date"></div>
+  <div class="field"><label for="customer">Имя и фамилия покупателя</label><input id="customer" placeholder="Например, Анна Иванова"></div>
+  <div class="field"><label for="phone">Телефон покупателя</label><input id="phone" type="tel" placeholder="+7 900 000-00-00"></div>
+ </div>
+ <div class="actions"><button class="primary" id="saveSale">Подтвердить продажу</button><button id="clearForm">Очистить</button></div>
+ <p id="saleMessage" class="muted" aria-live="polite"></p>
+</section>
+
+<section id="journal" class="panel hidden">
+ <h2>Журнал продаж</h2>
+ <div class="field"><label for="search">Поиск по серийному номеру, покупателю или телефону</label><input id="search" placeholder="Введите данные для поиска"></div>
+ <div class="tablewrap"><table><thead><tr><th>Дата</th><th>Серийный номер</th><th>Покупатель</th><th>Телефон</th><th>Гарантия до</th></tr></thead><tbody id="salesRows"></tbody></table></div>
+ <div id="noSales" class="empty hidden">Продаж пока нет.</div>
+</section>
+
+<section id="stocktab" class="panel hidden">
+ <h2>Склад и серийные номера</h2>
+ <p class="muted">Модель: MANITA Professional MP914 · 80 Вт · до 55 000 об/мин · гарантия 12 месяцев.</p>
+ <div class="field"><label for="stockSearch">Найти аппарат</label><input id="stockSearch" placeholder="Например, MAN-MP914-000025"></div>
+ <div class="tablewrap"><table><thead><tr><th>Серийный номер</th><th>Статус</th><th>Покупатель / дата</th><th>QR</th></tr></thead><tbody id="stockRows"></tbody></table></div>
+</section>
+
+<section id="backup" class="panel hidden">
+ <h2>Резервная копия данных</h2>
+ <p>Пока приложение работает в браузере на этом устройстве. Регулярно сохраняйте резервную копию, чтобы не потерять журнал продаж.</p>
+ <div class="actions"><button class="primary" id="exportJson">Скачать резервную копию</button><button id="exportCsv">Скачать журнал CSV</button><button class="danger" id="reset">Сбросить демо-данные</button></div>
+ <div class="notice">Важно: это первая локальная версия. Данные не синхронизируются между телефонами и компьютерами. Для одновременной работы продавца и регистрации покупателем нужен сервер, база данных и защищённая страница подтверждения продажи.</div>
+ <div class="field"><label for="importFile">Восстановить данные из резервной копии JSON</label><input id="importFile" type="file" accept=".json,application/json"></div>
+</section>
+</main>
+<footer>MANITA · Локальная демонстрационная версия · Без уведомлений</footer>
+<script>
+const KEY='manita_inventory_v1';
+const WARRANTY_MONTHS=12;
+const seed=()=>({products:Array.from({length:100},(_,i)=>({serial:`MAN-MP914-${String(i+1).padStart(6,'0')}`,model:'MANITA Professional MP914',status:'В наличии',sale:null}))});
+let db=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.products))return x}catch(e){}return seed()}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function fmt(d){return new Date(d+'T12:00:00').toLocaleDateString('ru-RU')}
+function plusMonths(date,months){const d=new Date(date+'T12:00:00');d.setMonth(d.getMonth()+months);return d.toISOString().slice(0,10)}
+function el(id){return document.getElementById(id)}
+function render(){
+ const sold=db.products.filter(p=>p.status==='Продан').length;
+ el('total').textContent=db.products.length;el('stock').textContent=db.products.length-sold;el('sold').textContent=sold;
+ const available=db.products.filter(p=>p.status==='В наличии');
+ el('serial').innerHTML=available.map(p=>`<option value="${p.serial}">${p.serial}</option>`).join('');
+ if(!available.length)el('serial').innerHTML='<option value="">Нет аппаратов на складе</option>';
+ const q=(el('search').value||'').toLowerCase();
+ const sales=db.products.filter(p=>p.sale).filter(p=>[p.serial,p.sale.customer,p.sale.phone].join(' ').toLowerCase().includes(q));
+ el('salesRows').innerHTML=sales.map(p=>`<tr><td>${fmt(p.sale.date)}</td><td>${p.serial}</td><td>${esc(p.sale.customer)}</td><td>${esc(p.sale.phone)}</td><td>${fmt(plusMonths(p.sale.date,WARRANTY_MONTHS))}</td></tr>`).join('');
+ el('noSales').classList.toggle('hidden',sales.length>0);
+ const sq=(el('stockSearch').value||'').toLowerCase();
+ const products=db.products.filter(p=>p.serial.toLowerCase().includes(sq));
+ el('stockRows').innerHTML=products.map(p=>`<tr><td>${p.serial}</td><td><span class="pill ${p.sale?'':'stock'}">${p.status}</span></td><td>${p.sale?`${esc(p.sale.customer)}<br>${fmt(p.sale.date)}`:'—'}</td><td><button data-qr="${p.serial}">QR / карточка</button></td></tr>`).join('');
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+el('date').value=new Date().toISOString().slice(0,10);el('today').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['sales','journal','stocktab','backup'].forEach(id=>el(id).classList.toggle('hidden',id!==b.dataset.tab));render()}));
+el('saveSale').addEventListener('click',()=>{
+ const serial=el('serial').value,customer=el('customer').value.trim(),phone=el('phone').value.trim(),date=el('date').value;
+ const p=db.products.find(x=>x.serial===serial);
+ if(!p||p.status!=='В наличии'){el('saleMessage').textContent='Ошибка: аппарат отсутствует на складе или уже продан.';return}
+ if(!customer||!phone||!date){el('saleMessage').textContent='Заполните дату, имя покупателя и телефон.';return}
+ if(!/^[+()\d\s-]{6,}$/.test(phone)){el('saleMessage').textContent='Проверьте номер телефона.';return}
+ p.status='Продан';p.sale={date,customer,phone,createdAt:new Date().toISOString()};
+ persist();el('customer').value='';el('phone').value='';el('saleMessage').textContent=`Продажа ${serial} записана. Гарантия до ${fmt(plusMonths(date,WARRANTY_MONTHS))}.`;
+});
+el('clearForm').onclick=()=>{el('customer').value='';el('phone').value='';el('saleMessage').textContent=''};
+el('search').addEventListener('input',render);el('stockSearch').addEventListener('input',render);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qr]');if(!b)return;const p=db.products.find(x=>x.serial===b.dataset.qr);const sale=p.sale?`Покупатель: ${p.sale.customer}\nТелефон: ${p.sale.phone}\nДата продажи: ${p.sale.date}\nГарантия до: ${plusMonths(p.sale.date,12)}`:'Аппарат на складе';alert(`MANITA\n${p.model}\n${p.serial}\nСтатус: ${p.status}\n${sale}\n\nQR-код для этой записи будет добавлен в серверной версии.`)});
+el('exportJson').onclick=()=>download('manita-backup.json',JSON.stringify(db,null,2),'application/json');
+el('exportCsv').onclick=()=>{const rows=[['Дата','Серийный номер','Модель','Покупатель','Телефон','Гарантия до'],...db.products.filter(p=>p.sale).map(p=>[p.sale.date,p.serial,p.model,p.sale.customer,p.sale.phone,plusMonths(p.sale.date,12)])];download('manita-sales.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
+function download(name,data,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+el('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.products)||!x.products.every(p=>p.serial&&p.status)){throw Error('Файл не похож на резервную копию MANITA')}db=x;persist();alert('Данные восстановлены')}catch(err){alert('Не удалось восстановить: '+err.message)}e.target.value=''});
+el('reset').onclick=()=>{if(confirm('Удалить все продажи и восстановить 100 аппаратов на складе?')){db=seed();persist();alert('Демо-данные восстановлены')}};
+render();
+</script>
+</body></html>

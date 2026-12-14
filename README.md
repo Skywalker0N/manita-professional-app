@@ -1,13 +1,11 @@
-# MANITA Professional — Android
+# MANITA Professional — Android build
 
-Android WebView wrapper around the current MANITA local inventory demo.
+This project packages the current MANITA Professional inventory demo in an Android WebView.
 
-## Build APK
-1. Upload all files and folders in this project to the GitHub repository's `main` branch.
-2. Open the repository's **Actions** tab.
-3. Select **Build MANITA APK** and run the workflow (or wait for the push build).
-4. Open the completed workflow run, find **Artifacts**, and download `MANITA-Professional-APK`.
-5. Unzip the artifact and install `app-debug.apk` on Android.
+## Build APK on GitHub
+1. Upload all files and folders from this project to the root of your GitHub repository.
+2. Open the **Actions** tab.
+3. Select **Build Android APK** and run it (or wait for the push build).
+4. When complete, open the workflow run and download the **MANITA-Professional-APK** artifact.
 
-## Important
-This is a local/offline first version. Data is stored on the device in WebView local storage. It does not synchronize between devices and is not yet a server-based multi-user system. Keep regular JSON backups. QR generation/scanning is not implemented in this demo yet.
+The current app stores data locally on the device/browser storage. It is not yet connected to a shared server. QR scanning and server synchronization are future steps.
